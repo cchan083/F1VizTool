@@ -69,7 +69,10 @@ def api_get(endpoint, params, date_range=None):
         query += f"&date>={quote(date_range[0])}&date<{quote(date_range[1])}"
 
     requests_before = stats["requests"]
-    rows = fetch(f"{API_URL}/{endpoint}?{query}")
+    try:
+        rows = fetch(f"{API_URL}/{endpoint}?{query}")
+    except NoData:
+        rows = []
     stats["rows"] += len(rows)
     if stats["requests"] == requests_before:  # fetch() didn't run, so the cache answered
         stats["cache_hits"] += 1
@@ -77,11 +80,17 @@ def api_get(endpoint, params, date_range=None):
     return rows
 
 
+class NoData(Exception):
+    """OpenF1 had no rows for a request. Raised so the empty answer isn't cached."""
+
+
 @st.cache_data(ttl=CACHE_SECONDS, max_entries=500, show_spinner=False)
 def fetch(url):
     """Download one URL, retrying when rate limited. Only runs on a cache miss.
 
-    Errors are raised, and Streamlit never caches a call that raised.
+    Streamlit never caches a call that raised, so errors are raised, and so are empty
+    responses (NoData). Otherwise a session opened before OpenF1 published its data
+    would keep showing "no data" for the whole cache period.
     """
     for attempt in range(1, MAX_ATTEMPTS + 1):
         start = time.perf_counter()
@@ -105,6 +114,8 @@ def fetch(url):
     stats["bytes"] += len(response.content)
     log(f"API {url.removeprefix(API_URL)}: {len(rows)} rows, "
         f"{len(response.content) / 1024:.0f} KB in {request_seconds:.2f}s")
+    if not rows:
+        raise NoData(url)
     return rows
 
 

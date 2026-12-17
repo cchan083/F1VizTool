@@ -34,6 +34,6 @@ streamlit run main.py
 
 - **Speed:** API responses are cached for an hour, so after the first load, changing the lap or driver usually takes about a second.
 - **Timing logs:** the terminal running Streamlit prints each API request (rows, size, time) and a per-page summary showing time spent waiting on the API vs in our code.
-- **Lap 1 of races and sprints is left blank**, because OpenF1's time for the standing-start lap can be up to 0.5 s off. All other laps match official timing.
+- **Lap 1 of races and sprints is left blank**, because OpenF1's time for the standing-start lap can be up to 0.5 s off. In a check against official timing for the 2024 Monaco and British GPs, every other lap matched to the millisecond. Other races haven't been checked yet.
 - **Gaps in the lap chart are deliberate**: missing laps (e.g. after a retirement) are shown as gaps rather than filled in.
 - **Distance is calculated** from speed and time, since OpenF1 doesn't provide it, so lap lengths can be a little off the official track length.
